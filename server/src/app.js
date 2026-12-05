@@ -9,10 +9,19 @@ const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
-const allowedOrigins = env.clientUrl
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+// Trust first reverse proxy (Vercel / Nginx) so express-rate-limit reads client IP safely
+app.set('trust proxy', 1);
+
+const allowedOrigins = [
+  ...env.clientUrl
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean),
+  ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+  ...(process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`]
+    : []),
+];
 
 app.use(helmet());
 app.use(
