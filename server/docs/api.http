@@ -1,0 +1,200 @@
+@baseUrl = http://localhost:5000/api
+@adminToken = replace_with_admin_jwt
+@managerToken = replace_with_manager_jwt
+@userToken = replace_with_user_jwt
+@expenseId = 11111111-0000-4000-8000-000000000001
+@userId = replace_with_user_uuid
+@managerId = replace_with_manager_uuid
+@categoryId = replace_with_category_uuid
+
+### 1. System Health
+GET {{baseUrl}}/health
+
+### 2. Auth: Login (Admin)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@demo.com",
+  "password": "Admin@123"
+}
+
+### 3. Auth: Login (Manager)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "manager1@demo.com",
+  "password": "Manager@123"
+}
+
+### 4. Auth: Login (User)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "alice@demo.com",
+  "password": "User@123"
+}
+
+### 5. Auth: Me
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{userToken}}
+
+### 6. Auth: Change Password
+POST {{baseUrl}}/auth/change-password
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "User@123",
+  "newPassword": "User@1234"
+}
+
+### 7. Categories (Authenticated Active User/Manager/Admin)
+GET {{baseUrl}}/categories
+Authorization: Bearer {{userToken}}
+
+### 8. Admin: List Users
+GET {{baseUrl}}/admin/users?page=1&limit=20
+Authorization: Bearer {{adminToken}}
+
+### 9. Admin: Create User
+POST {{baseUrl}}/admin/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Frank Miller",
+  "email": "frank@demo.com",
+  "role": "user",
+  "manager_id": "{{managerId}}"
+}
+
+### 10. Admin: Update User
+PATCH {{baseUrl}}/admin/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Frank Miller Updated",
+  "is_active": true
+}
+
+### 11. Admin: List All Categories
+GET {{baseUrl}}/admin/categories
+Authorization: Bearer {{adminToken}}
+
+### 12. Admin: Create Category
+POST {{baseUrl}}/admin/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Training"
+}
+
+### 13. Admin: Update Category
+PATCH {{baseUrl}}/admin/categories/{{categoryId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "is_active": true
+}
+
+### 14. Admin: Insights (Asia/Kolkata)
+GET {{baseUrl}}/admin/insights
+Authorization: Bearer {{adminToken}}
+
+### 15. Admin: List All Expenses (Filterable)
+GET {{baseUrl}}/admin/expenses?status=pending&page=1&limit=20
+Authorization: Bearer {{adminToken}}
+
+### 16. Admin: Export Expenses CSV
+GET {{baseUrl}}/admin/expenses/export?status=approved
+Authorization: Bearer {{adminToken}}
+
+### 17. User: Create Expense (JSON or multipart/form-data with "receipt" file)
+POST {{baseUrl}}/expenses
+Authorization: Bearer {{userToken}}
+Content-Type: multipart/form-data; boundary=----Boundary123
+
+------Boundary123
+Content-Disposition: form-data; name="expense_date"
+
+2026-12-05
+------Boundary123
+Content-Disposition: form-data; name="amount"
+
+125.50
+------Boundary123
+Content-Disposition: form-data; name="category_id"
+
+{{categoryId}}
+------Boundary123
+Content-Disposition: form-data; name="remarks"
+
+Team lunch during sprint planning
+------Boundary123--
+
+### 18. User: List Own Expenses
+GET {{baseUrl}}/expenses?status=pending&page=1&limit=20
+Authorization: Bearer {{userToken}}
+
+### 19. Shared: Get Single Expense (Owner, Assigned Manager, or Admin)
+GET {{baseUrl}}/expenses/{{expenseId}}
+Authorization: Bearer {{userToken}}
+
+### 20. User: Update Own Pending Expense
+PATCH {{baseUrl}}/expenses/{{expenseId}}
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "amount": 130.00,
+  "remarks": "Updated team lunch receipt total"
+}
+
+### 21. User: Cancel Own Pending Expense
+POST {{baseUrl}}/expenses/{{expenseId}}/cancel
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "remarks": "Submitted by mistake"
+}
+
+### 22. Shared: Get Receipt Signed URL (60s)
+GET {{baseUrl}}/expenses/{{expenseId}}/receipt
+Authorization: Bearer {{userToken}}
+
+### 23. Shared: Get Expense Audit History
+GET {{baseUrl}}/expenses/{{expenseId}}/history
+Authorization: Bearer {{userToken}}
+
+### 24. Manager: List Assigned Expenses
+GET {{baseUrl}}/manager/expenses?status=pending&page=1&limit=20
+Authorization: Bearer {{managerToken}}
+
+### 25. Manager: Approve Expense
+POST {{baseUrl}}/manager/expenses/{{expenseId}}/approve
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{
+  "remarks": "Approved within budget"
+}
+
+### 26. Manager: Reject Expense (remarks required)
+POST {{baseUrl}}/manager/expenses/{{expenseId}}/reject
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{
+  "remarks": "Missing itemized tax receipt"
+}
+
+### 27. Manager: Stats
+GET {{baseUrl}}/manager/stats
+Authorization: Bearer {{managerToken}}
